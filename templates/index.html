@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Maç Bilet Sistemi</title>
+</head>
+<body>
+    <h1>Yaklaşan Maçlar</h1>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div style="padding: 10px; margin-bottom:10px; border: 1px solid red;">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <a href="/kayit">Yeni Taraftar Kaydı Oluştur</a>
+    <hr>
+
+    <table border="1">
+        <tr>
+            <th>Ev Sahibi</th>
+            <th>Rakip Takım</th>
+            <th>Tarih</th>
+            <th>Saat</th>
+            <th>Stadyum</th>
+            <th>Bilet Al</th>
+        </tr>
+        {% for mac in maclar %}
+        <tr>
+            <td>{{ mac.Ev_Sahibi }}</td>
+            <td>{{ mac.Rakip_Takim }}</td>
+            <td>{{ mac.Tarih }}</td>
+            <td>{{ mac.Saat }}</td>
+            <td>{{ mac.Stad_Adi }}</td>
+            <td>
+                <form action="/bilet-al" method="POST">
+                    <input type="hidden" name="mac_id" value="{{ mac.Mac_ID }}">
+                    <input type="hidden" name="fiyat" value="150.00"> <input type="text" name="koltuk_no" placeholder="Koltuk No (Örn: A-12)" required>
+                    <button type="submit">Bilet Al</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">Şu an aktif maç bulunmamaktadır.</td></tr>
+        {% endfor %}
+    </table>
+</body>
+</html>

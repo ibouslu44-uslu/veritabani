@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Giriş Yap - Bilet Sistemi{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow-lg border-0 rounded-4">
+            <div class="card-header bg-white text-center border-0 pt-4 pb-0">
+                <h3 class="fw-bold text-success">Giriş Yap</h3>
+                <p class="text-muted small">Maçlara bilet almak için oturum açın.</p>
+            </div>
+            <div class="card-body p-4 pt-2">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label text-muted fw-bold">TC Kimlik No</label>
+                        <input type="text" name="tc_no" class="form-control form-control-lg" maxlength="11" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label text-muted fw-bold">Şifre</label>
+                        <input type="password" name="sifre" class="form-control form-control-lg" required>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-lg w-100 fw-bold shadow-sm">Giriş Yap</button>
+                </form>
+            </div>
+            <div class="card-footer bg-light text-center border-0 py-3 rounded-bottom-4">
+                <span class="text-muted">Hesabın yok mu?</span>
+                <a href="/kayit" class="text-success fw-bold text-decoration-none">Hemen Kayıt Ol</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

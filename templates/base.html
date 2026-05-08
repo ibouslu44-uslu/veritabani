@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Maç Bilet Sistemi{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body style="background-color: #f4f6f9;">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/maclar">⚽ Taraftar Bilet Sistemi</a>
+            <div>
+                {% if session.get('taraftar_id') %}
+                    <span class="text-light me-3 fw-medium">Hoş geldin, {{ session.get('ad') }}</span>
+                    <a href="/cikis" class="btn btn-outline-light btn-sm fw-bold">Çıkış Yap</a>
+                {% else %}
+                    <a href="/" class="btn btn-outline-light btn-sm fw-bold me-2">Giriş Yap</a>
+                    <a href="/kayit" class="btn btn-light btn-sm fw-bold text-success">Kayıt Ol</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm text-center">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

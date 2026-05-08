@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}Maç Listesi - Bilet Sistemi{% endblock %}
+
+{% block content %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="#"><i class="fas fa-futbol me-2"></i>STAD PASS</a>
+        <div class="ms-auto d-flex align-items-center">
+            <span class="text-light me-3">Hoş geldin, <strong>{{ session.get('ad', 'Taraftar') }}</strong></span>
+            <a href="{{ url_for('taraftar.cikis') }}" class="btn btn-outline-light btn-sm rounded-pill">
+                <i class="fas fa-sign-out-alt"></i> Güvenli Çıkış
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="row g-4">
+        {% for mac in maclar %}
+        <div class="col-12 mb-5">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="row g-0">
+                    <div class="col-lg-4 bg-light p-4 d-flex flex-column justify-content-center border-end">
+                        <div class="text-center mb-4">
+                            <span class="badge bg-success px-3 py-2 mb-2">{{ mac.Tarih }}</span>
+                            <h5 class="fw-bold text-uppercase mb-0">{{ mac.Ev_Sahibi }}</h5>
+                            <div class="my-2 fw-bold text-muted small">VS</div>
+                            <h5 class="fw-bold text-uppercase">{{ mac.Rakip_Takim }}</h5>
+                        </div>
+                        <hr>
+                        <div class="small">
+                            <p class="mb-1"><i class="fas fa-map-marker-alt text-danger me-2"></i><strong>Stad:</strong> {{ mac.Stad_Adi }}</p>
+                            <p class="mb-1"><i class="fas fa-clock text-primary me-2"></i><strong>Saat:</strong> {{ mac.Saat }}</p>
+                            <p class="mb-0"><i class="fas fa-users text-success me-2"></i><strong>Kapasite:</strong> {{ "{:,}".format(mac.Kapasite) }} Kişi</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-8 p-4">
+                        <form action="{{ url_for('maclar.bilet_al') }}" method="POST">
+                            <input type="hidden" name="mac_id" value="{{ mac.Mac_ID }}">
+                            <input type="hidden" name="fiyat" value="500">
+                            <input type="hidden" name="koltuk_no" id="selected-seat-{{ mac.Mac_ID }}" required>
+
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold mb-0 text-success">Koltuk Seçim Alanı</h6>
+                                <div class="d-flex gap-3 small">
+                                    <span><i class="fas fa-square text-white border"></i> Boş</span>
+                                    <span><i class="fas fa-square text-danger"></i> Dolu</span>
+                                    <span><i class="fas fa-square text-success"></i> Seçili</span>
+                                </div>
+                            </div>
+
+                            <select class="form-select form-select-sm mb-3 shadow-none border-success" 
+                                    onchange="changeTribun('{{ mac.Mac_ID }}', this.value)">
+                                <option value="Kuzey">Kuzey Tribünü (Kale Arkası)</option>
+                                <option value="Guney">Güney Tribünü (Kale Arkası)</option>
+                                <option value="Dogu">Doğu Tribünü (Maraton)</option>
+                                <option value="Bati">Batı Tribünü (VIP/Protokol)</option>
+                            </select>
+
+                            <div class="stadium-field text-center mb-3">SAHA / PITCH</div>
+
+                            <div class="seat-map-wrapper bg-dark p-3 rounded-3" style="max-height: 250px; overflow-y: auto;">
+                                <div id="seat-grid-{{ mac.Mac_ID }}" class="stadium-grid">
+                                    </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <div id="info-{{ mac.Mac_ID }}" class="fw-bold">
+                                    Koltuk: <span class="text-success">Seçilmedi</span>
+                                </div>
+                                <button type="submit" class="btn btn-success px-5 rounded-pill fw-bold shadow">
+                                    BİLETİ AL (500 TL)
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .stadium-field {
+        background: #2e7d32;
+        color: white;
+        font-weight: bold;
+        padding: 5px;
+        border-radius: 5px;
+        font-size: 0.7rem;
+        border: 2px dashed rgba(255,255,255,0.3);
+    }
+    .stadium-grid {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        gap: 5px;
+    }
+    .seat {
+        aspect-ratio: 1;
+        background: white;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 0.6rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: 0.2s;
+    }
+    .seat.sold {
+        background: #dc3545;
+        color: white;
+        cursor: not-allowed;
+        opacity: 0.8;
+    }
+    .seat.selected {
+        background: #198754;
+        color: white;
+        box-shadow: 0 0 8px #198754;
+    }
+    .seat:not(.sold):hover {
+        background: #a5d6a7;
+    }
+    /* Scrollbar Tasarımı */
+    .seat-map-wrapper::-webkit-scrollbar { width: 5px; }
+    .seat-map-wrapper::-webkit-scrollbar-thumb { background: #198754; border-radius: 10px; }
+</style>
+
+<script>
+    // Maç başına koltukları üretme fonksiyonu
+    function generateSeats(macId, tribunAd) {
+        const grid = document.getElementById('seat-grid-' + macId);
+        grid.innerHTML = '';
+        
+        // Her blok için temsilci 100 koltuk üretelim
+        for (let i = 1; i <= 100; i++) {
+            const seat = document.createElement('div');
+            const seatNo = `${tribunAd}-${i}`;
+            seat.className = 'seat';
+            seat.innerText = i;
+            
+            // Rastgele bazı koltukları DOLU (kırmızı) yapalım (Gerçekçilik için)
+            if (Math.random() < 0.3) {
+                seat.classList.add('sold');
+                seat.title = "Bu koltuk dolu";
+            } else {
+                seat.onclick = function() {
+                    selectStadiumSeat(macId, seatNo, this);
+                };
+            }
+            grid.appendChild(seat);
+        }
+    }
+
+    function selectStadiumSeat(macId, seatNo, element) {
+        const grid = element.parentElement;
+        grid.querySelectorAll('.seat').forEach(s => s.classList.remove('selected'));
+        
+        element.classList.add('selected');
+        document.getElementById('selected-seat-' + macId).value = seatNo;
+        document.getElementById('info-' + macId).innerHTML = 
+            `Koltuk: <span class="text-success">${seatNo}</span>`;
+    }
+
+    function changeTribun(macId, tribunAd) {
+        generateSeats(macId, tribunAd);
+        // Seçimi temizle
+        document.getElementById('selected-seat-' + macId).value = '';
+        document.getElementById('info-' + macId).innerHTML = `Koltuk: <span class="text-success">Seçilmedi</span>`;
+    }
+
+    // Sayfa açıldığında tüm maçlar için koltukları oluştur
+    document.addEventListener("DOMContentLoaded", function() {
+        {% for mac in maclar %}
+            generateSeats('{{ mac.Mac_ID }}', 'Kuzey');
+        {% endfor %}
+    });
+</script>
+{% endblock %}
